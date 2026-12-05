@@ -420,3 +420,56 @@ func TestFailedExportIsNotRetried(t *testing.T) {
 		t.Fatalf("made %d requests, want 1", len(*requests))
 	}
 }
+
+func TestQuotaReturnsTheBodyAndRateHeaders(t *testing.T) {
+	client, requests := stubClient(t, cannedResponse{
+		header: map[string]string{"x-credits-charged": "0", "x-rate-limit": "60", "x-rate-remaining": "59"},
+		body: `{"plan":"pro","credits_limit":20000,"credits_used":19999,"credits_remaining":1,
+			"credits_balance":1000,"credits_reset":3600,"resets_at":"2026-12-06T00:00:00Z"}`,
+	})
+
+	quota, err := client.Quota(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	request := (*requests)[0]
+	if request.URL.Path != "/v1/quota" || request.Header.Get("x-api-key") != "pk_test" {
+		t.Errorf("requested %s with key %q", request.URL.Path, request.Header.Get("x-api-key"))
+	}
+	if quota.CreditsRemaining != 1 || quota.CreditsBalance != 1000 || quota.ResetsAt != "2026-12-06T00:00:00Z" {
+		t.Errorf("quota = %+v", quota)
+	}
+	if quota.RateLimit.CreditsCharged == nil || *quota.RateLimit.CreditsCharged != 0 {
+		t.Errorf("CreditsCharged = %v", quota.RateLimit.CreditsCharged)
+	}
+	if quota.RateLimit.RateRemaining == nil || *quota.RateLimit.RateRemaining != 59 {
+		t.Errorf("RateRemaining = %v", quota.RateLimit.RateRemaining)
+	}
+}
+
+func TestCreditsSourceIsSentOnlyWhenSet(t *testing.T) {
+	var sources []string
+	transport := roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		sources = append(sources, request.Header.Get("x-credits-source"))
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{},
+			Body:       io.NopCloser(strings.NewReader(`{"id":1}`)),
+			Request:    request,
+		}, nil
+	})
+	httpClient := pkmnprices.WithHTTPClient(&http.Client{Transport: transport})
+
+	allowanceOnly := pkmnprices.NewClient("pk_test", httpClient, pkmnprices.WithCreditsSource(pkmnprices.CreditsAllowance))
+	if _, err := allowanceOnly.Sets.Get(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pkmnprices.NewClient("pk_test", httpClient).Sets.Get(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(sources) != 2 || sources[0] != "allowance" || sources[1] != "" {
+		t.Errorf("x-credits-source = %q", sources)
+	}
+}
