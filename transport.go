@@ -38,25 +38,31 @@ type request struct {
 
 // getJSON sends a GET, retrying what can be retried, and decodes the body.
 func getJSON[T any](ctx context.Context, c *Client, req request) (*T, error) {
+	result, _, err := getJSONWithHeader[T](ctx, c, req)
+	return result, err
+}
+
+// getJSONWithHeader is getJSON that also returns the response's headers.
+func getJSONWithHeader[T any](ctx context.Context, c *Client, req request) (*T, http.Header, error) {
 	req.accept = acceptJSON
 
 	for attempt := 0; ; attempt++ {
-		result, err := attemptJSON[T](ctx, c, req)
+		result, header, err := attemptJSON[T](ctx, c, req)
 		if err == nil {
-			return result, nil
+			return result, header, nil
 		}
 
 		if attempt >= c.maxRetries || !isRetryable(ctx, err) {
-			return nil, err
+			return nil, nil, err
 		}
 
 		if err := sleep(ctx, backoff(attempt, err)); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 }
 
-func attemptJSON[T any](ctx context.Context, c *Client, req request) (*T, error) {
+func attemptJSON[T any](ctx context.Context, c *Client, req request) (*T, http.Header, error) {
 	// The timeout covers reading the body as well, so a connection that
 	// stalls mid-response fails like one that never answers.
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
@@ -64,16 +70,16 @@ func attemptJSON[T any](ctx context.Context, c *Client, req request) (*T, error)
 
 	response, err := c.send(ctx, req)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer response.Body.Close()
 
 	var result T
 	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
-		return nil, fmt.Errorf("pkmnprices: decode response from %s: %w", req.path, err)
+		return nil, nil, fmt.Errorf("pkmnprices: decode response from %s: %w", req.path, err)
 	}
 
-	return &result, nil
+	return &result, response.Header, nil
 }
 
 // send makes one attempt and returns the response only when it is a 2xx. The
@@ -97,6 +103,9 @@ func (c *Client) send(ctx context.Context, req request) (*http.Response, error) 
 	httpRequest.Header.Set("User-Agent", "pkmnprices-go/"+Version)
 	if !req.public {
 		httpRequest.Header.Set("x-api-key", c.apiKey)
+		if c.creditsSource != "" {
+			httpRequest.Header.Set("x-credits-source", string(c.creditsSource))
+		}
 	}
 
 	response, err := c.httpClient.Do(httpRequest)

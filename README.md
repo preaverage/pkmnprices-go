@@ -55,12 +55,35 @@ client := pkmnprices.NewClient(
 	pkmnprices.WithMaxRetries(2),            // retries on 429 rate limits and 5xx/network errors
 	pkmnprices.WithTimeout(30*time.Second),  // per attempt, body included
 	pkmnprices.WithHTTPClient(httpClient),   // your own *http.Client
+	pkmnprices.WithCreditsSource(pkmnprices.CreditsAllowance), // never spend prepaid credits
 )
 ```
 
 Rate-limit `429`s are retried with backoff. Credit-limit `429`s (`credit_limit_exceeded`) are not, since they don't reset until the next day. Every method takes a `context.Context`, and cancelling it stops the request and any retry wait.
 
 A client is safe for concurrent use.
+
+## Credits left
+
+`client.Quota` reads what is left of the account's credits without spending
+any. It still answers once the allowance is spent, so a scheduled job can check
+before it starts. It counts toward the per-minute rate limit.
+
+```go
+quota, err := client.Quota(ctx)
+if err != nil {
+	return err
+}
+fmt.Println(quota.CreditsRemaining, quota.CreditsBalance, quota.ResetsAt)
+```
+
+The figures are for the whole account, since all keys share one allowance and
+one balance. `quota.RateLimit` holds the response's credit and rate headers.
+
+With `WithCreditsSource(pkmnprices.CreditsAllowance)`, every request is paid
+from the daily allowance only. A request the allowance can't fully cover fails
+with `ErrCreditLimit` and nothing is charged, so a job that stops on that error
+never touches prepaid credits.
 
 ## Params and nullable fields
 
@@ -305,7 +328,7 @@ Every price has a `Currency`. Pass `Currency` (`"usd"` or `"eur"`) to filter, or
 ## Methods
 
 ```
-client.Health
+client.Health  Quota
 
 client.Sets             List  Get  All
 client.Cards            List  Get  All  PriceHistory  PriceHistoryAll

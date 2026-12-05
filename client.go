@@ -23,7 +23,7 @@ import (
 )
 
 // Version is the version of this module, sent in the User-Agent header.
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 const (
 	// Request paths carry their own /v1 prefix and /health has none, so this
@@ -40,11 +40,24 @@ type Client struct {
 	Cards  *CardsService
 	Sealed *SealedService
 
-	apiKey     string
-	httpClient *http.Client
-	maxRetries int
-	timeout    time.Duration
+	apiKey        string
+	httpClient    *http.Client
+	maxRetries    int
+	timeout       time.Duration
+	creditsSource CreditsSource
 }
+
+// CreditsSource says where a request's credits may come from.
+type CreditsSource string
+
+const (
+	// CreditsAllowance keeps requests off the prepaid balance. A request the
+	// daily allowance cannot cover fails with [ErrCreditLimit] and nothing is
+	// charged.
+	CreditsAllowance CreditsSource = "allowance"
+	// CreditsAny is the API's default: the allowance first, then the balance.
+	CreditsAny CreditsSource = "any"
+)
 
 // Option configures a [Client].
 type Option func(*Client)
@@ -72,6 +85,15 @@ func WithMaxRetries(maxRetries int) Option {
 func WithTimeout(timeout time.Duration) Option {
 	return func(c *Client) {
 		c.timeout = timeout
+	}
+}
+
+// WithCreditsSource sends x-credits-source on every request that carries the
+// API key. With [CreditsAllowance], a job that stops on [ErrCreditLimit] never
+// spends prepaid credits. Without this option the header is not sent.
+func WithCreditsSource(source CreditsSource) Option {
+	return func(c *Client) {
+		c.creditsSource = source
 	}
 }
 
@@ -118,6 +140,40 @@ type Health struct {
 // [*Error] after the retries are spent.
 func (c *Client) Health(ctx context.Context) (*Health, error) {
 	return getJSON[Health](ctx, c, request{path: "/health", public: true})
+}
+
+// Quota is what is left of the account's credits. The figures are for the
+// whole account: all keys share one allowance and one balance.
+type Quota struct {
+	Plan string `json:"plan"`
+	// CreditsLimit is the daily allowance.
+	CreditsLimit int `json:"credits_limit"`
+	// CreditsUsed is everything spent today across all keys, prepaid credits
+	// included.
+	CreditsUsed int `json:"credits_used"`
+	// CreditsRemaining is what is left of today's allowance.
+	CreditsRemaining int `json:"credits_remaining"`
+	// CreditsBalance is the prepaid balance, 0 when the account holds none.
+	CreditsBalance int `json:"credits_balance"`
+	// CreditsReset is the seconds until the allowance refills at 00:00 UTC.
+	CreditsReset int `json:"credits_reset"`
+	// ResetsAt is when the allowance refills, RFC 3339 in UTC.
+	ResetsAt string `json:"resets_at"`
+	// RateLimit holds the response's credit and rate headers.
+	RateLimit RateLimit `json:"-"`
+}
+
+// Quota reads what is left of the account's credits. It costs no credits and
+// still answers once the allowance is spent, so a scheduled job can check
+// before it starts. It counts toward the per-minute rate limit.
+func (c *Client) Quota(ctx context.Context) (*Quota, error) {
+	quota, header, err := getJSONWithHeader[Quota](ctx, c, request{path: "/v1/quota"})
+	if err != nil {
+		return nil, err
+	}
+
+	quota.RateLimit = readRateLimit(header)
+	return quota, nil
 }
 
 // Ptr returns a pointer to value. Use it for the optional parameters that are
