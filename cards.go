@@ -82,18 +82,24 @@ type Card struct {
 
 	// CardmarketURL and CardmarketProductID are empty until the card has
 	// been mapped to its Cardmarket product.
-	CardmarketURL       string   `json:"cardmarket_url"`
-	CardmarketProductID *int64   `json:"cardmarket_product_id"`
-	Stage               string   `json:"stage"`
-	CardType            string   `json:"card_type"`
-	Weakness            string   `json:"weakness"`
-	Resistance          string   `json:"resistance"`
-	RetreatCost         *int     `json:"retreat_cost"`
-	EnergyType          []string `json:"energy_type"`
-	Ability             string   `json:"ability"`
-	FlavorText          string   `json:"flavor_text"`
-	Attacks             []string `json:"attacks"`
-	Prices              []Price  `json:"prices"`
+	CardmarketURL       string `json:"cardmarket_url"`
+	CardmarketProductID *int64 `json:"cardmarket_product_id"`
+	// CardmarketAvailableItems is Cardmarket's "Available items" count for
+	// the product: every language, condition and printing together, so an
+	// English card and its German or Spanish print share one number. It is
+	// nil when the card is not mapped or the count has not been read yet,
+	// which is not the same as zero.
+	CardmarketAvailableItems *int     `json:"cardmarket_available_items"`
+	Stage                    string   `json:"stage"`
+	CardType                 string   `json:"card_type"`
+	Weakness                 string   `json:"weakness"`
+	Resistance               string   `json:"resistance"`
+	RetreatCost              *int     `json:"retreat_cost"`
+	EnergyType               []string `json:"energy_type"`
+	Ability                  string   `json:"ability"`
+	FlavorText               string   `json:"flavor_text"`
+	Attacks                  []string `json:"attacks"`
+	Prices                   []Price  `json:"prices"`
 }
 
 // MarkerCount is one value of a card marker and how many cards carry it.

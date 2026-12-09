@@ -31,9 +31,15 @@ type Sealed struct {
 
 	// CardmarketURL and CardmarketProductID are empty until the product has
 	// been mapped to its Cardmarket product.
-	CardmarketURL       string  `json:"cardmarket_url"`
-	CardmarketProductID *int64  `json:"cardmarket_product_id"`
-	Prices              []Price `json:"prices"`
+	CardmarketURL       string `json:"cardmarket_url"`
+	CardmarketProductID *int64 `json:"cardmarket_product_id"`
+	// CardmarketAvailableItems is Cardmarket's "Available items" count for
+	// the product, all languages together. It can be higher than what
+	// Sealed.Listings.Cardmarket returns, which holds only the offers in the
+	// set's own language. Nil until the product is mapped and the count has
+	// been read.
+	CardmarketAvailableItems *int    `json:"cardmarket_available_items"`
+	Prices                   []Price `json:"prices"`
 }
 
 // SealedListParams filters, sorts and pages the sealed product list.
