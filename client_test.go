@@ -206,6 +206,43 @@ func TestNullableFieldsDecode(t *testing.T) {
 	}
 }
 
+func TestCardmarketAvailableItemsKeepsNullApartFromZero(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		body string
+		want *int
+	}{
+		{"count", `{"id": 1, "cardmarket_available_items": 1906}`, pkmnprices.Ptr(1906)},
+		{"zero", `{"id": 1, "cardmarket_available_items": 0}`, pkmnprices.Ptr(0)},
+		{"null", `{"id": 1, "cardmarket_available_items": null}`, nil},
+		{"absent", `{"id": 1}`, nil},
+	} {
+		client, _ := stubClient(t, cannedResponse{body: test.body}, cannedResponse{body: test.body})
+
+		card, err := client.Cards.Get(context.Background(), 1, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		sealed, err := client.Sealed.Get(context.Background(), 1, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for kind, got := range map[string]*int{
+			"card":   card.CardmarketAvailableItems,
+			"sealed": sealed.CardmarketAvailableItems,
+		} {
+			switch {
+			case test.want == nil && got != nil:
+				t.Errorf("%s %s: got %d, want nil", test.name, kind, *got)
+			case test.want != nil && (got == nil || *got != *test.want):
+				t.Errorf("%s %s: got %v, want %d", test.name, kind, got, *test.want)
+			}
+		}
+	}
+}
+
 func TestPopulationDecodesGraders(t *testing.T) {
 	client, requests := stubClient(t, cannedResponse{body: `{"card_id":12927,"variants":[{
 		"variant":"Holofoil","total_population":133526,"total_gems":1043,"gem_rate":0.78,

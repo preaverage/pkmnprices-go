@@ -298,6 +298,8 @@ Each takes `true` for only those offers and `false` to leave them out. Sealed pr
 
 Offers are restricted to the card's set language, so an English card never returns German or Spanish offers. cardmarket.com shows every language on one product page, so the cheapest offer here is usually higher than the "From" price a browser shows you.
 
+`Card` and `Sealed` also carry `CardmarketAvailableItems`, the "Available items" count from the product's Cardmarket page. It counts the whole product, every language together, so it is the same on an English card and its German or Spanish print, and it is not limited to the set language the way the offers above are. `nil` means the product is not mapped or the count has not been read yet, and it is not zero.
+
 ## TCGplayer offers
 
 The default `SortPriceAsc` orders by item price alone, so the first row can be a low-price, high-shipping offer that is not the cheapest to buy. `SortTotalAsc` and `SortTotalDesc` order by price plus shipping, which is how TCGplayer's own site orders offers. A cursor is bound to the sort family it was issued under.
