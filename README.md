@@ -150,6 +150,18 @@ Send `Cursor` or `Page`, not both. Lists filtered or sorted by price (`MinPrice`
 
 Sealed products carry the same three listing sources, under `client.Sealed.Listings`. Sealed Cardmarket offers take no variant filter, sealed TCGplayer offers are normally condition `"Unopened"` with an empty printing, and sealed eBay sales are never graded.
 
+## Sealed barcodes
+
+`Barcode` finds sealed products by the code printed on the box:
+
+```go
+page, err := client.Sealed.List(ctx, &pkmnprices.SealedListParams{Barcode: "0820650853500"})
+```
+
+Pass the code as scanned: UPC-A, EAN-13 or GTIN-14, with spaces and dashes ignored. One code can match more than one product, so check every row. A code with a bad check digit fails with `ErrBadRequest`. `Barcode` combines with the set, TCGplayer ID, name and language filters, but not with price filters, price sorts or `Cursor`.
+
+`Sealed` carries `Barcodes`, the product's codes as 13-digit GTINs. It is empty when none are recorded.
+
 ## Card markers
 
 Some printings differ from the base card only by a foil pattern, a stamp, or how the copy was handed out. Cards carry those as `Pattern`, `Stamp`, `StampNumber`, `Distribution` and `Placement`, each empty on a card without one, and the card list filters on four of them:

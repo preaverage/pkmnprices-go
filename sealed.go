@@ -40,6 +40,9 @@ type Sealed struct {
 	// been read.
 	CardmarketAvailableItems *int    `json:"cardmarket_available_items"`
 	Prices                   []Price `json:"prices"`
+	// Barcodes are the product's UPC/EAN codes as 13-digit GTINs. Empty when
+	// none are recorded.
+	Barcodes []string `json:"barcodes"`
 }
 
 // SealedListParams filters, sorts and pages the sealed product list.
@@ -49,6 +52,11 @@ type SealedListParams struct {
 	// Name is a substring match.
 	Name     string
 	Language string
+	// Barcode is a UPC-A, EAN-13 or GTIN-14 code as scanned; spaces and
+	// dashes are ignored. Several products can share one code. A code with a
+	// bad check digit is a 400, and Barcode can't be combined with MinPrice,
+	// MaxPrice, a price Sort or Cursor.
+	Barcode string
 	// Currency is "usd" or "eur".
 	Currency string
 	MinPrice float64
@@ -74,6 +82,7 @@ func (p *SealedListParams) query() query {
 	q.id("tcg_player_id", p.TCGplayerID)
 	q.text("name", p.Name)
 	q.text("language", p.Language)
+	q.text("barcode", p.Barcode)
 	q.text("currency", p.Currency)
 	q.decimal("min_price", p.MinPrice)
 	q.decimal("max_price", p.MaxPrice)
