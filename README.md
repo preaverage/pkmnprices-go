@@ -1,6 +1,6 @@
 # pkmnprices-go
 
-Go client for the [Pkmn Prices API](https://pkmnprices.com). Pokemon TCG card pricing from TCGPlayer, Cardmarket, and eBay.
+Go client for the [Pkmn Prices API](https://www.pkmnprices.com/docs). Pokemon TCG card pricing from TCGPlayer, Cardmarket, and eBay.
 
 No dependencies outside the standard library. Typed params and responses, errors that work with `errors.Is`, and iterators that page through results for you. Go 1.23+.
 
@@ -45,7 +45,7 @@ func main() {
 }
 ```
 
-Grab an API key from <https://pkmnprices.com/dashboard>.
+Grab an API key from <https://www.pkmnprices.com/dashboard>.
 
 ## Options
 
