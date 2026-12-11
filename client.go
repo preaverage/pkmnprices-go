@@ -2,7 +2,7 @@
 // prices from TCGplayer and Cardmarket, sold eBay comps, live marketplace
 // listings and graded populations.
 //
-// Create a [Client] with an API key from https://pkmnprices.com/dashboard and
+// Create a [Client] with an API key from https://www.pkmnprices.com/dashboard and
 // call the endpoints through its Sets, Cards and Sealed services:
 //
 //	client := pkmnprices.NewClient("pk_your_key_here")
