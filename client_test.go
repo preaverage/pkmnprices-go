@@ -243,6 +243,41 @@ func TestCardmarketAvailableItemsKeepsNullApartFromZero(t *testing.T) {
 	}
 }
 
+func TestSealedBarcodeLookup(t *testing.T) {
+	client, requests := stubClient(t,
+		cannedResponse{body: `{"data":[{"id":7},{"id":8}],"pagination":{"page":1,"total_pages":1,"next_cursor":null}}`},
+		cannedResponse{body: `{"id":7,"barcodes":["0820650853500","0820650853517"]}`},
+		cannedResponse{body: `{"id":8,"barcodes":[]}`},
+	)
+
+	page, err := client.Sealed.List(context.Background(), &pkmnprices.SealedListParams{Barcode: "820650-853500", Language: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Data) != 2 {
+		t.Fatalf("got %d products, want 2", len(page.Data))
+	}
+	if got, want := (*requests)[0].URL.RawQuery, "barcode=820650-853500&language=en"; got != want {
+		t.Errorf("query = %q, want %q", got, want)
+	}
+
+	sealed, err := client.Sealed.Get(context.Background(), 7, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := sealed.Barcodes; len(got) != 2 || got[0] != "0820650853500" || got[1] != "0820650853517" {
+		t.Errorf("Barcodes = %v", got)
+	}
+
+	none, err := client.Sealed.Get(context.Background(), 8, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if none.Barcodes == nil || len(none.Barcodes) != 0 {
+		t.Errorf("Barcodes = %#v, want an empty slice", none.Barcodes)
+	}
+}
+
 func TestPopulationDecodesGraders(t *testing.T) {
 	client, requests := stubClient(t, cannedResponse{body: `{"card_id":12927,"variants":[{
 		"variant":"Holofoil","total_population":133526,"total_gems":1043,"gem_rate":0.78,
