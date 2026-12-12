@@ -318,6 +318,8 @@ The default `SortPriceAsc` orders by item price alone, so the first row can be a
 
 `UpdatedAt` on an offer is not a freshness signal. It moves only when that listing's own price, quantity or seller details change. `SnapshotAt` is the freshness field: when that product's listings were last confirmed against TCGplayer. Listings refresh daily, so a `SnapshotAt` well over a day old means that product's last fetch did not succeed.
 
+Only standard listings come back unless you set `ListingType`. A custom listing carries the seller's own title and photos (`CustomTitle`) and often sells something other than the product it is filed under: an opened box, a graded copy, another language's printing. `ListingTypeCustom` returns those alone and `ListingTypeAll` returns both.
+
 ## Languages and currency
 
 A card's language comes from its set, and it decides what pricing that card can ever have.

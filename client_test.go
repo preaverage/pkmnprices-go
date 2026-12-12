@@ -175,6 +175,34 @@ func TestOptionalFiltersAreSentOnlyWhenSet(t *testing.T) {
 	}
 }
 
+func TestTCGplayerListingTypeIsSentOnlyWhenSet(t *testing.T) {
+	emptyPage := cannedResponse{body: `{"data":[],"pagination":{"has_more":false,"next_cursor":null,"count":0}}`}
+	client, requests := stubClient(t, emptyPage, emptyPage)
+	ctx := context.Background()
+
+	_, err := client.Sealed.Listings.TCGplayer(ctx, 572, &pkmnprices.TCGplayerListingsParams{
+		ListingType: pkmnprices.ListingTypeAll,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = client.Cards.Listings.TCGplayer(ctx, 7, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got, want := (*requests)[0].URL.Path, "/v1/sealed/572/listings/tcgplayer"; got != want {
+		t.Errorf("path = %q, want %q", got, want)
+	}
+	if got, want := (*requests)[0].URL.RawQuery, "listing_type=all"; got != want {
+		t.Errorf("sealed query = %q, want %q", got, want)
+	}
+	if got := (*requests)[1].URL.RawQuery; got != "" {
+		t.Errorf("card query = %q, want empty", got)
+	}
+}
+
 func TestNullableFieldsDecode(t *testing.T) {
 	client, _ := stubClient(t, cannedResponse{body: `{
 		"id": 1, "tcg_player_id": null, "name": "Glurak", "rarity": null,
