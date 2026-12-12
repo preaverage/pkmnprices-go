@@ -403,6 +403,21 @@ func (p *SealedCardmarketListingsParams) query() query {
 	return q
 }
 
+// TCGplayerListingType picks which kind of TCGplayer listing comes back.
+type TCGplayerListingType string
+
+const (
+	// ListingTypeStandard is TCGplayer's regular product listing, and what the
+	// API returns when ListingType is empty.
+	ListingTypeStandard TCGplayerListingType = "standard"
+	// ListingTypeCustom is a listing with the seller's own title and photos
+	// (CustomTitle). It often sells something other than the product it is
+	// filed under: an opened box, a graded copy, another language's printing.
+	ListingTypeCustom TCGplayerListingType = "custom"
+	// ListingTypeAll returns both.
+	ListingTypeAll TCGplayerListingType = "all"
+)
+
 // TCGplayerListingsParams filters live TCGplayer offers for a card or a sealed
 // product.
 type TCGplayerListingsParams struct {
@@ -418,6 +433,8 @@ type TCGplayerListingsParams struct {
 	// cursor is bound to the sort family it was issued under: a total cursor
 	// replayed under a price sort is a 400.
 	Sort Sort
+	// ListingType is ListingTypeStandard when empty.
+	ListingType TCGplayerListingType
 	// Limit is 20 by default and at most.
 	Limit  int
 	Cursor string
@@ -435,6 +452,7 @@ func (p *TCGplayerListingsParams) query() query {
 	q.decimal("min_price", p.MinPrice)
 	q.decimal("max_price", p.MaxPrice)
 	q.text("sort", string(p.Sort))
+	q.text("listing_type", string(p.ListingType))
 	q.integer("limit", p.Limit)
 	q.text("cursor", p.Cursor)
 
