@@ -23,7 +23,7 @@ import (
 )
 
 // Version is the version of this module, sent in the User-Agent header.
-const Version = "0.3.0"
+const Version = "0.5.0"
 
 const (
 	// Request paths carry their own /v1 prefix and /health has none, so this
