@@ -144,6 +144,7 @@ func TestOptionalFiltersAreSentOnlyWhenSet(t *testing.T) {
 	_, err := client.Cards.Listings.Cardmarket(ctx, 7, &pkmnprices.CardmarketListingsParams{
 		Graded:        pkmnprices.Ptr(false),
 		MinSellCount:  pkmnprices.Ptr(0),
+		HasImage:      pkmnprices.Ptr(true),
 		SellerCountry: []string{"DE", "AT"},
 		MaxPrice:      12.5,
 	})
@@ -163,7 +164,7 @@ func TestOptionalFiltersAreSentOnlyWhenSet(t *testing.T) {
 	if got, want := first.URL.Path, "/v1/cards/7/listings/cardmarket"; got != want {
 		t.Errorf("path = %q, want %q", got, want)
 	}
-	if got, want := first.URL.RawQuery, "graded=false&max_price=12.5&min_sell_count=0&seller_country=DE%2CAT"; got != want {
+	if got, want := first.URL.RawQuery, "graded=false&has_image=true&max_price=12.5&min_sell_count=0&seller_country=DE%2CAT"; got != want {
 		t.Errorf("cardmarket query = %q, want %q", got, want)
 	}
 	if got := first.Header.Get("x-api-key"); got != "pk_test" {

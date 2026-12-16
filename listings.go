@@ -136,6 +136,13 @@ type CardmarketListing struct {
 	// SellerCountry is the seller's location as an uppercase ISO 3166-1
 	// alpha-2 code, such as "IT" or "DE". Empty when unknown.
 	SellerCountry string `json:"seller_country"`
+	// ImageURL is the photo the seller uploaded with this offer, at full size,
+	// which can be several megabytes. Empty when there is none. It can return
+	// 404 once the offer is gone from Cardmarket. The photo belongs to the
+	// seller: show it with the offer, and don't store or reuse it.
+	ImageURL string `json:"image_url"`
+	// ImageThumbnailURL is a small version of ImageURL for lists.
+	ImageThumbnailURL string `json:"image_thumbnail_url"`
 }
 
 // TCGplayerListing is one live TCGplayer offer, priced in USD.
@@ -306,6 +313,9 @@ type CardmarketListingsParams struct {
 	// completed sales. Offers with no recorded count are left out, even at
 	// zero.
 	MinSellCount *int
+	// HasImage is true for offers with a seller photo only, and false for
+	// offers without one.
+	HasImage *bool
 
 	// SellerCountry and ExcludeSellerCountry take ISO 3166-1 alpha-2 codes,
 	// 30 at most. SellerCountry leaves out offers whose seller country is
@@ -336,6 +346,7 @@ func (p *CardmarketListingsParams) query() query {
 	q.text("grader", p.Grader)
 	q.text("grade", p.Grade)
 	q.optionalInteger("min_sell_count", p.MinSellCount)
+	q.flag("has_image", p.HasImage)
 	q.list("seller_country", p.SellerCountry)
 	q.list("exclude_seller_country", p.ExcludeSellerCountry)
 	q.text("sort", string(p.Sort))
@@ -367,6 +378,9 @@ type SealedCardmarketListingsParams struct {
 	// MinSellCount keeps offers from sellers with at least this many
 	// completed sales. Offers with no recorded count are left out.
 	MinSellCount *int
+	// HasImage is true for offers with a seller photo only, and false for
+	// offers without one.
+	HasImage *bool
 
 	SellerCountry        []string
 	ExcludeSellerCountry []string
@@ -394,6 +408,7 @@ func (p *SealedCardmarketListingsParams) query() query {
 	q.text("grader", p.Grader)
 	q.text("grade", p.Grade)
 	q.optionalInteger("min_sell_count", p.MinSellCount)
+	q.flag("has_image", p.HasImage)
 	q.list("seller_country", p.SellerCountry)
 	q.list("exclude_seller_country", p.ExcludeSellerCountry)
 	q.text("sort", string(p.Sort))
